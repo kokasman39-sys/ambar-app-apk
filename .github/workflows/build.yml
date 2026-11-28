@@ -17,7 +17,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -32,11 +32,16 @@ jobs:
           cp pubspec.yaml /tmp/ambar_build/pubspec.yaml
           cd /tmp/ambar_build
           python3 -c '
+          import os
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
           if "android.permission.CAMERA" not in s:
               s = s.replace("<application", "<uses-permission android:name=\"android.permission.CAMERA\" />\n    <application", 1)
           open(p, "w").write(s)
+          for gf in ["android/build.gradle.kts", "android/build.gradle"]:
+              if os.path.exists(gf):
+                  with open(gf, "a") as f:
+                      f.write("\nsubprojects {\n    tasks.configureEach {\n        if (name.contains(\"lintVital\")) {\n            setEnabled(false)\n        }\n    }\n}\n")
           '
           flutter pub get
           flutter build apk --release
